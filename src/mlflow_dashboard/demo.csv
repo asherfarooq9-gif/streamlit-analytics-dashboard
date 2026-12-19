@@ -1,0 +1,14 @@
+run_id,status,start_time,params.model,metrics.f1,metrics.pr_auc,metrics.inference_ms
+run-0101,FINISHED,2026-08-03T14:00:00+00:00,Logistic regression,0.691,0.644,2.8
+run-0102,FINISHED,2026-08-04T14:22:00+00:00,Random forest,0.735,0.709,11.4
+run-0103,FINISHED,2026-08-07T15:08:00+00:00,Gradient boosting,0.759,0.733,7.1
+run-0104,FINISHED,2026-08-10T14:16:00+00:00,Logistic regression,0.712,0.683,2.9
+run-0105,FAILED,2026-08-11T16:40:00+00:00,Random forest,,,
+run-0106,FINISHED,2026-08-13T13:56:00+00:00,Random forest,0.751,0.720,13.2
+run-0107,FINISHED,2026-08-16T14:09:00+00:00,Gradient boosting,0.783,0.754,8.3
+run-0108,FINISHED,2026-08-19T15:44:00+00:00,Logistic regression,0.724,0.692,3.1
+run-0109,FINISHED,2026-08-21T13:18:00+00:00,Gradient boosting,0.797,0.774,8.7
+run-0110,FINISHED,2026-08-24T16:47:00+00:00,Random forest,0.760,0.729,13.7
+run-0111,FINISHED,2026-08-25T14:30:00+00:00,Gradient boosting,0.807,0.782,9.2
+run-0112,FINISHED,2026-08-26T14:53:00+00:00,Logistic regression,0.735,0.702,3.0
+run-0113,RUNNING,2026-08-27T12:00:00+00:00,Gradient boosting,,,
