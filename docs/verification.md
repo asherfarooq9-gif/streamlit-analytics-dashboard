@@ -11,8 +11,8 @@ Command `uv sync --locked`.
 Exit status `0`.
 
 ```text
-Resolved 48 packages in 3ms
-Checked 46 packages in 0.51ms
+Resolved 48 packages in 4ms
+Checked 46 packages in 1ms
 ```
 
 ## Tests
@@ -22,8 +22,8 @@ Command `uv run --locked pytest -q`.
 Exit status `0`.
 
 ```text
-..................                                                       [100%]
-18 passed in 1.75s
+....................                                                     [100%]
+20 passed in 8.78s
 ```
 
 ## Lint
@@ -43,7 +43,7 @@ Command `uv run --locked ruff format --check .`.
 Exit status `0`.
 
 ```text
-7 files already formatted
+8 files already formatted
 ```
 
 ## Static security scan
@@ -58,13 +58,13 @@ Exit status `0`.
 [main]	INFO	cli include tests: None
 [main]	INFO	cli exclude tests: None
 [main]	INFO	running on Python 3.12.14
-Run started:2026-12-19 09:25:44.316320+00:00
+Run started:2026-12-19 19:42:58.446534+00:00
 
 Test results:
 	No issues identified.
 
 Code scanned:
-	Total lines of code: 315
+	Total lines of code: 339
 	Total lines skipped (#nosec): 0
 	Total potential issues skipped due to specifically being disabled (e.g., #nosec BXXX): 0
 
@@ -90,4 +90,13 @@ Exit status `0`.
 
 ```text
 No known vulnerabilities found
+```
+
+## Browser smoke test
+
+Headless Chromium exercised the running app at a loopback address. The Streamlit
+health endpoint returned `ok`, and the listener was bound to `127.0.0.1`.
+
+```text
+Chromium smoke passed for metric-name collision, filter reset, ranked CSV, invalid upload and mobile layout.
 ```

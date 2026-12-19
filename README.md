@@ -13,12 +13,12 @@ Use Python 3.11+ and [uv](https://docs.astral.sh/uv/).
 
 ```sh
 uv sync --locked
-uv run --locked streamlit run src/mlflow_dashboard/app.py --server.address 127.0.0.1
+uv run --locked streamlit run src/mlflow_dashboard/app.py
 ```
 
 Open the local URL from Streamlit. The demo needs no tracking server, LLM, API
-keys, or external data access. The upload is parsed in the serving process and
-the dashboard does not persist the file. Run the app locally for private results.
+keys, or external data access. The app binds to loopback, keeps parsed results
+in the current Streamlit session, and writes no upload files to disk.
 
 ## Import Project 4 results
 
@@ -30,7 +30,10 @@ import mlflow
 
 # Set the tracking URI with MLFLOW_TRACKING_URI when needed.
 runs = mlflow.search_runs(experiment_ids=["YOUR_EXPERIMENT_ID"], max_results=10_000)
-runs.to_csv("project-4-runs.csv", index=False)
+core = ["run_id", "status", "start_time"]
+optional = {"params.model", "tags.mlflow.runName"}
+results = [column for column in runs.columns if column in optional or column.startswith("metrics.")]
+runs[core + results].to_csv("project-4-runs.csv", index=False)
 ```
 
 Upload `project-4-runs.csv` using **MLflow runs CSV**. The dashboard expects this
@@ -48,6 +51,7 @@ subset of MLflow's tabular format.
 The parser permits up to 10,000 rows, 128 unique columns, and a 2 MiB UTF-8 input.
 Unused columns are ignored. Timestamps are normalized to UTC. The latest metric
 per run is represented, according to MLflow's `search_runs` export semantics.
+Limit the exported metrics or select a smaller run range when the export is too large.
 
 ## Read the comparison
 
@@ -62,6 +66,19 @@ per run is represented, according to MLflow's `search_runs` export semantics.
 
 Compare scores from the same evaluation split and metric definition. The dashboard
 cannot determine comparability from run metadata alone.
+
+## Deployment scope
+
+For a remote deployment, serve the app behind an authenticated HTTPS reverse proxy
+that supports WebSockets and protects Streamlit's upload and download routes.
+Keep the Streamlit process inaccessible directly and retain its CORS and XSRF
+checks. Set `server.address` explicitly if a container requires a non-loopback bind.
+
+The app has no built-in login or tenant authorization. Streamlit handles uploads
+and generated downloads in server memory. Use an isolated deployment for
+confidential results and set proxy request, connection, and rate limits appropriate
+for your audience. Session affinity is required across replicas for Streamlit
+sessions and their generated download links.
 
 ## Checks
 

@@ -7,7 +7,11 @@ textColor = "#17223d"
 font = "sans-serif"
 
 [server]
+address = "127.0.0.1"
 maxUploadSize = 2
+maxMessageSize = 16
+enableCORS = true
+enableXsrfProtection = true
 
 [browser]
 gatherUsageStats = false

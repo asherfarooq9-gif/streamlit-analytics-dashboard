@@ -1,5 +1,6 @@
 """Streamlit view for validated MLflow run exports."""
 
+from hashlib import sha256
 from importlib.resources import files
 
 import altair as alt
@@ -10,6 +11,7 @@ from mlflow_dashboard.runs import (
     MAX_BYTES,
     ExportError,
     Run,
+    RunExport,
     download_csv,
     parse_export,
     rank_runs,
@@ -35,6 +37,21 @@ h2, h3 { letter-spacing: -0.025em; }
 </style>
 """
 PALETTE = ["#4655d5", "#177c78", "#a44b88", "#a26322", "#5776a9", "#6b8036"]
+DATASET_WIDGETS = ("metric", "direction", "status_filter", "model_filter", "compare_runs")
+
+
+def _load_export(data: bytes) -> RunExport:
+    dataset = sha256(data).digest()
+    previous = st.session_state.get("run_export")
+    if previous and previous[0] == dataset:
+        return previous[1]
+
+    st.session_state.pop("run_export", None)
+    for key in DATASET_WIDGETS:
+        st.session_state.pop(key, None)
+    export = parse_export(data)
+    st.session_state["run_export"] = (dataset, export)
+    return export
 
 
 def _number(value: float) -> str:
@@ -47,7 +64,7 @@ def _frame(runs: list[Run], metric: str) -> pd.DataFrame:
             "Run": [run.run_id for run in runs],
             "Model": [run.model for run in runs],
             "Status": [run.status for run in runs],
-            "Started (UTC)": [run.started_at for run in runs],
+            "Started (UTC)": [run.started_at.isoformat() for run in runs],
             "Score": [run.values[metric] for run in runs],
         }
     )
@@ -99,7 +116,8 @@ def _comparison(runs: list[Run], metric: str) -> None:
     if not rows:
         return
     st.dataframe(
-        _frame(rows, metric)[["Run", "Model", "Score"]].rename(columns={"Score": metric}),
+        _frame(rows, metric)[["Run", "Model", "Score"]],
+        column_config={"Score": st.column_config.NumberColumn(f"Score · {metric}")},
         hide_index=True,
         width="stretch",
     )
@@ -110,7 +128,7 @@ def main() -> None:
     st.html(STYLES)
     with st.sidebar:
         st.header("Data source")
-        uploaded = st.file_uploader("MLflow runs CSV", type=["csv"])
+        uploaded = st.file_uploader("MLflow runs CSV", type=["csv"], key="runs_csv")
         st.caption("Upload a UTF-8 runs export, up to 2 MiB.")
 
     st.title("Experiment analytics")
@@ -126,7 +144,7 @@ def main() -> None:
         data = uploaded.getvalue()
 
     try:
-        export = parse_export(data)
+        export = _load_export(data)
     except ExportError as exc:
         st.error(str(exc))
         return
@@ -154,8 +172,12 @@ def main() -> None:
         )
         st.caption("Leave Models empty to include every model.")
 
+    selected_statuses = set(statuses)
+    selected_models = set(models)
     visible = tuple(
-        run for run in export.runs if run.status in statuses and (not models or run.model in models)
+        run
+        for run in export.runs
+        if run.status in selected_statuses and (not selected_models or run.model in selected_models)
     )
     ranked = rank_runs(visible, metric, minimize=direction == "Lower is better")
     summary = summarize(ranked, metric)
@@ -187,9 +209,14 @@ def main() -> None:
         _comparison(ranked, metric)
 
     st.subheader("Run leaderboard")
-    leaderboard = _frame(ranked[:TABLE_LIMIT], metric).rename(columns={"Score": metric})
+    leaderboard = _frame(ranked[:TABLE_LIMIT], metric)
     leaderboard.insert(0, "Rank", range(1, len(leaderboard) + 1))
-    st.dataframe(leaderboard, width="stretch", hide_index=True)
+    st.dataframe(
+        leaderboard,
+        width="stretch",
+        hide_index=True,
+        column_config={"Score": st.column_config.NumberColumn(f"Score · {metric}")},
+    )
     if len(ranked) > TABLE_LIMIT:
         st.caption(
             f"The leaderboard shows the top {TABLE_LIMIT}. The CSV includes every scored run."
